@@ -6,10 +6,14 @@ edition = "2024"
 [dependencies]
 anyhow = "1"
 axum = "0.8"
+axum-login = { version = "0.19" }
 chrono = { version = "0.4", features = ["serde"] }
 dotenvy = "0.15.7"
+password-auth = { version = "2.0" }
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
+tower-sessions = { version = "0.15" }
+tower-sessions-sqlx-store = { version = "0.16", features = ["postgres"] }
 tracing = { version = "0.1" }
 tracing-subscriber = { version = "^0.3", features = ["env-filter", "json"] }
 tower-http = { version = "0.7", features = ["trace", "cors"] }
@@ -19,10 +23,11 @@ sqlx = { version = "0.9", features = [
     "tls-rustls",
     "postgres",
     "macros",
+    "sqlx-toml",
     "uuid",
     "chrono",
 ] }
-utoipa = "6"
+utoipa = { version = "6", features = ["uuid", "chrono"] }
 utoipa-axum = "0.3"
 utoipa-swagger-ui = { version = "10", features = ["axum"] }
 uuid = { version = "1.29", features = ["v4", "serde"] }

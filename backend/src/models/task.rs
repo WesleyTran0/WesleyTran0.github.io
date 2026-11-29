@@ -3,11 +3,11 @@ use sqlx::prelude::FromRow;
 use uuid::Uuid;
 
 #[derive(FromRow)]
-pub struct Task {
-    pub id: Uuid,
-    pub user_id: Uuid,
-    pub title: String,
-    pub done: bool,
-    pub due_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
+pub(crate) struct Task {
+    pub(crate) id: Uuid,
+    pub(crate) user_id: Uuid,
+    pub(crate) title: String,
+    pub(crate) done: bool,
+    pub(crate) due_at: Option<DateTime<Utc>>,
+    pub(crate) created_at: DateTime<Utc>,
 }
