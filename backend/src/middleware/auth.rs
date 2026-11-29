@@ -7,7 +7,7 @@ use crate::{common::error::AppError, models::user::User};
 
 #[derive(Clone)]
 pub(crate) struct Backend {
-    pool: PgPool,
+    pub(crate) pool: PgPool,
 }
 
 #[derive(Deserialize, ToSchema)]
