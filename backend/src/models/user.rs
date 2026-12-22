@@ -42,7 +42,7 @@ impl User {
     pub async fn create(
         pool: &PgPool,
         email: &str,
-        password_hash: String,
+        password_hash: &str,
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as!(
             User,
@@ -66,7 +66,10 @@ impl User {
             .await
     }
 
-    pub fn mark_verified() {
-        todo!()
+    pub async fn mark_verified(pool: &PgPool, id: &Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query!("update users set email_verified = true where id = $1", id)
+            .execute(pool)
+            .await?;
+        Ok(())
     }
 }

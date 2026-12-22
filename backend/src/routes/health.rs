@@ -13,7 +13,7 @@ struct HealthResponse {
 
 /// This is a health query to see if the api is healthy
 #[utoipa::path(
-    get, 
+    get,
     path = "/health",
     responses(
         (status = 200, description = "Health checked successfully", body = HealthResponse),
