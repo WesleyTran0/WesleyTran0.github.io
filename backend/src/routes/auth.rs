@@ -1,8 +1,13 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{
+    Json,
+    extract::{Query, State},
+    http::StatusCode,
+    response::Redirect,
+};
 use axum_login::AuthSession;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
@@ -28,6 +33,12 @@ struct UserResponse {
 struct SignupRequest {
     email: String,
     password: String,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct VerifyParams {
+    token: String,
 }
 
 impl From<User> for UserResponse {
@@ -100,6 +111,7 @@ async fn me(auth_session: AuthSession<Backend>) -> Result<Json<UserResponse>, Ap
     request_body = SignupRequest,
     responses(
         (status = 202, description = "Signup accepted; check email to verify"),
+        (status = 409, description = "Email already registered"),
         (status = 422, description = "Bad Input")
     ),
 )]
@@ -119,17 +131,40 @@ async fn signup(
             // shortcut: link is logged instead of emailed, email sender should replace this
             tracing::info!("http://localhost:8080/v1/auth/verify?token={token}");
         }
-        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            tracing::debug!("email already exists")
-        }
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => return Err(AppError::Conflict),
         Err(e) => return Err(e.into()),
     };
 
     Ok(StatusCode::ACCEPTED)
 }
 
+/// This allows users to verify their account using the verification email
+#[utoipa::path(
+    get,
+    path = "/auth/verify",
+    params(VerifyParams),
+    responses(
+        (status = 303, description = "Verified; redirects to the frontend"),
+        (status = 422, description = "Token invalid, expired, or already used")
+    ),
+)]
+async fn verify(
+    State(state): State<AppState>,
+    Query(params): Query<VerifyParams>,
+) -> Result<Redirect, AppError> {
+    let verification = EmailVerification::consume(&state.pool, &params.token)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    User::mark_verified(&state.pool, &verification.user_id).await?;
+    Ok(Redirect::to(&format!(
+        "{}/login?verified=1",
+        state.config.frontend_origin
+    )))
+}
+
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(me))
         .routes(routes!(signup))
+        .routes(routes!(verify))
 }

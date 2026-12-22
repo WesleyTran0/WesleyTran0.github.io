@@ -19,6 +19,8 @@ pub enum AppError {
     Forbidden,
     #[error("not found")]
     NotFound,
+    #[error("conflict")]
+    Conflict,
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
 }
@@ -61,6 +63,12 @@ impl IntoResponse for AppError {
                 StatusCode::NOT_FOUND,
                 "not_found",
                 "resource not found",
+                None,
+            ),
+            AppError::Conflict => (
+                StatusCode::CONFLICT,
+                "conflict",
+                "resource already exists",
                 None,
             ),
             AppError::Internal(error) => {
