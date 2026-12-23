@@ -21,6 +21,8 @@ pub enum AppError {
     NotFound,
     #[error("conflict")]
     Conflict,
+    #[error("rejection")]
+    Rejection(StatusCode, String),
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
 }
@@ -44,39 +46,40 @@ impl IntoResponse for AppError {
             AppError::Validation(field_errors) => (
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "validation_failed",
-                "request validation failed",
+                "request validation failed".to_string(),
                 Some(field_errors),
             ),
             AppError::Unauthorized => (
                 StatusCode::UNAUTHORIZED,
                 "unauthorized",
-                "authentication required",
+                "authentication required".to_string(),
                 None,
             ),
             AppError::Forbidden => (
                 StatusCode::FORBIDDEN,
                 "forbidden",
-                "you do not have access to this resource",
+                "you do not have access to this resource".to_string(),
                 None,
             ),
             AppError::NotFound => (
                 StatusCode::NOT_FOUND,
                 "not_found",
-                "resource not found",
+                "resource not found".to_string(),
                 None,
             ),
             AppError::Conflict => (
                 StatusCode::CONFLICT,
                 "conflict",
-                "resource already exists",
+                "resource already exists".to_string(),
                 None,
             ),
+            AppError::Rejection(status, text) => (status, "invalid_request", text, None),
             AppError::Internal(error) => {
                 tracing::error!("{error:#}");
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     "internal",
-                    "internal server error",
+                    "internal server error".to_string(),
                     None,
                 )
             }
@@ -84,7 +87,7 @@ impl IntoResponse for AppError {
         let body = ErrorResponse {
             error: ErrorBody {
                 code: code.to_string(),
-                message: message.to_string(),
+                message,
                 details,
             },
         };
@@ -99,5 +102,17 @@ impl From<sqlx::Error> for AppError {
             sqlx::Error::RowNotFound => AppError::NotFound,
             _ => AppError::Internal(err.into()),
         }
+    }
+}
+
+impl From<axum::extract::rejection::JsonRejection> for AppError {
+    fn from(rejection: axum::extract::rejection::JsonRejection) -> Self {
+        AppError::Rejection(rejection.status(), rejection.body_text())
+    }
+}
+
+impl From<axum::extract::rejection::QueryRejection> for AppError {
+    fn from(rejection: axum::extract::rejection::QueryRejection) -> Self {
+        AppError::Rejection(rejection.status(), rejection.body_text())
     }
 }

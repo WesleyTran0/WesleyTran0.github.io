@@ -14,6 +14,7 @@ use uuid::Uuid;
 use crate::{
     common::{
         error::{AppError, FieldError},
+        extract::{AppJson, AppQuery},
         state::AppState,
     },
     middleware::auth::{Backend, LoginCredentials},
@@ -118,7 +119,7 @@ async fn me(auth_session: AuthSession<Backend>) -> Result<Json<UserResponse>, Ap
 )]
 async fn signup(
     State(state): State<AppState>,
-    Json(body): Json<SignupRequest>,
+    AppJson(body): AppJson<SignupRequest>,
 ) -> Result<StatusCode, AppError> {
     body.validate()?;
     let password_hash =
@@ -151,7 +152,7 @@ async fn signup(
 )]
 async fn verify(
     State(state): State<AppState>,
-    Query(params): Query<VerifyParams>,
+    AppQuery(params): AppQuery<VerifyParams>,
 ) -> Result<Redirect, AppError> {
     let verification = EmailVerification::consume(&state.pool, &params.token)
         .await?
@@ -176,7 +177,7 @@ async fn verify(
 )]
 async fn login(
     auth_session: AuthSession<Backend>,
-    Json(creds): Json<LoginCredentials>,
+    AppJson(creds): AppJson<LoginCredentials>,
 ) -> Result<Json<UserResponse>, AppError> {
     let user = auth_session
         .authenticate(creds)
