@@ -30,5 +30,12 @@ pub fn build(state: AppState) -> Router<()> {
         .merge(SwaggerUi::new("/docs").url("/openapi.json", spec))
         .layer(auth_layer)
         .with_state(state)
-        .layer(TraceLayer::new_for_http())
+        .layer(
+            TraceLayer::new_for_http().make_span_with(|req: &axum::extract::Request| {
+                tracing::debug_span!(
+                    "request", 
+                    method = %req.method(), 
+                    path = %req.uri().path())
+            }),
+        )
 }
