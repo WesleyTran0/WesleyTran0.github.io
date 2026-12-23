@@ -16,7 +16,7 @@ use crate::{
         error::{AppError, FieldError},
         state::AppState,
     },
-    middleware::auth::Backend,
+    middleware::auth::{Backend, LoginCredentials},
     models::{email_verification::EmailVerification, user::User},
 };
 
@@ -57,6 +57,7 @@ impl SignupRequest {
         let mut errors: Vec<FieldError> = Vec::new();
         let email = self.email.trim();
         let password = &self.password;
+        let pass_len = password.chars().count();
         if !email.contains("@") {
             errors.push(FieldError {
                 field: "email".to_string(),
@@ -66,19 +67,19 @@ impl SignupRequest {
         if email.len() > 254 {
             errors.push(FieldError {
                 field: "email".to_string(),
-                message: "email must be less than than 254 characters".to_string(),
+                message: "email must be at most 254 characters".to_string(),
             })
         }
-        if password.chars().count() < 8 {
+        if pass_len < 8 {
             errors.push(FieldError {
                 field: "password".to_string(),
                 message: "password must be at least 8 characters long".to_string(),
             })
         }
-        if password.chars().count() > 128 {
+        if pass_len > 128 {
             errors.push(FieldError {
                 field: "password".to_string(),
-                message: "password must be less than 128 characters long".to_string(),
+                message: "password must be at most 128 characters".to_string(),
             })
         }
 
@@ -162,9 +163,50 @@ async fn verify(
     )))
 }
 
+/// Logs the user into an account that has been verified using the given credentials
+#[utoipa::path(
+    post,
+    path = "/auth/login",
+    request_body = LoginCredentials,
+    responses(
+        (status = 200, description = "Logged in; session cookie set", body = UserResponse),
+        (status = 401, description = "Invalid email or password"),
+        (status = 403, description = "Email not verified"),
+    ),
+)]
+async fn login(
+    auth_session: AuthSession<Backend>,
+    Json(creds): Json<LoginCredentials>,
+) -> Result<Json<UserResponse>, AppError> {
+    let user = auth_session
+        .authenticate(creds)
+        .await?
+        .ok_or(AppError::Unauthorized)?;
+    if !user.email_verified {
+        return Err(AppError::Forbidden);
+    }
+    auth_session.login(&user).await?;
+    Ok(Json(user.into()))
+}
+
+/// Logs the current user out
+#[utoipa::path(
+    post,
+    path = "/auth/logout",
+    responses(
+        (status = 204, description = "Logged out; session cleared"),
+    ),
+)]
+async fn logout(auth_session: AuthSession<Backend>) -> Result<StatusCode, AppError> {
+    auth_session.logout().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(me))
         .routes(routes!(signup))
         .routes(routes!(verify))
+        .routes(routes!(login))
+        .routes(routes!(logout))
 }
