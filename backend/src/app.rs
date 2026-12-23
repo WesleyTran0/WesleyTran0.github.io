@@ -21,7 +21,7 @@ pub fn build(state: AppState) -> Router<()> {
         pool: state.pool.clone(),
     };
     let session_manager_layer = SessionManagerLayer::new(store)
-        .with_secure(false)
+        .with_secure(state.config.frontend_origin.starts_with("https://"))
         .with_same_site(SameSite::Lax)
         .with_expiry(Expiry::OnInactivity(SignedDuration::days(30)));
     let auth_layer = AuthManagerLayerBuilder::new(backend, session_manager_layer).build();
