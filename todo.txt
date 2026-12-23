@@ -1,1 +1,12 @@
 x 2026-07-27 (A) 2026-07-27 README.md is stale SvelteKit boilerplate; rewrite for the Next.js site +bug
+(A) 2026-12-23 backend: signup inserts user + verification token in separate statements; a failed token insert leaves the user unverifiable (409 on retry). Wrap both in a transaction (models take impl PgExecutor) +bug
+(A) 2026-12-23 backend: verify deletes the token and marks the user verified in separate statements; a failure in between locks the user out. Use one CTE statement or a transaction +bug
+(A) 2026-12-23 backend: README doesn't document running `sqlx migrate run`; a fresh database fails every request +bug
+(A) 2026-12-23 backend: verify docs missing the 400 response for a missing token +bug
+(B) 2026-12-23 backend: add CorsLayer (frontend_origin, allow_credentials) before the frontend calls the API +feature
+(B) 2026-12-23 backend: send verification emails instead of logging the link (also stops raw tokens in logs; link hardcodes localhost:8080) +feature
+(B) 2026-12-23 backend: rate limit login and signup +feature
+(B) 2026-12-23 backend: periodically delete expired rows in tower_sessions.session and email_verifications +feature
+(B) 2026-12-23 backend: run `cargo sqlx prepare` and commit .sqlx/ so builds work without a live database +feature
+(B) 2026-12-23 backend: add ErrorResponse to the OpenAPI spec, replace "Happy go lucky api" description, shorten handler doc comments; consider hiding /docs in production +feature
+(B) 2026-12-23 backend: cleanup nits: pub vs pub(crate) on User methods, contains('@') char pattern, trim signup email once, drop unused FromRow on Task, trailing spaces in debug_span! +feature
