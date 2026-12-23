@@ -1,9 +1,4 @@
-use axum::{
-    Json,
-    extract::{Query, State},
-    http::StatusCode,
-    response::Redirect,
-};
+use axum::{Json, extract::State, http::StatusCode, response::Redirect};
 use axum_login::AuthSession;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -147,7 +142,7 @@ async fn signup(
     params(VerifyParams),
     responses(
         (status = 303, description = "Verified; redirects to the frontend"),
-        (status = 422, description = "Token invalid, expired, or already used")
+        (status = 404, description = "Token invalid, expired, or already used")
     ),
 )]
 async fn verify(
