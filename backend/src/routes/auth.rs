@@ -54,29 +54,29 @@ impl SignupRequest {
         let email = self.email.trim();
         let password = &self.password;
         let pass_len = password.chars().count();
-        if !email.contains("@") {
+        if !email.contains('@') {
             errors.push(FieldError {
                 field: "email".to_string(),
                 message: "email must contain an '@'".to_string(),
-            })
+            });
         }
         if email.len() > 254 {
             errors.push(FieldError {
                 field: "email".to_string(),
                 message: "email must be at most 254 characters".to_string(),
-            })
+            });
         }
         if pass_len < 8 {
             errors.push(FieldError {
                 field: "password".to_string(),
                 message: "password must be at least 8 characters long".to_string(),
-            })
+            });
         }
         if pass_len > 128 {
             errors.push(FieldError {
                 field: "password".to_string(),
                 message: "password must be at most 128 characters".to_string(),
-            })
+            });
         }
 
         if errors.is_empty() {
@@ -130,7 +130,7 @@ async fn signup(
         }
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => return Err(AppError::Conflict),
         Err(e) => return Err(e.into()),
-    };
+    }
 
     Ok(StatusCode::ACCEPTED)
 }

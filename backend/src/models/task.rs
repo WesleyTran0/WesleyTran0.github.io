@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 pub(crate) struct Task {
     pub(crate) id: Uuid,
+    #[expect(dead_code, reason = "field used by sql returning the `Task` struct")]
     pub(crate) user_id: Uuid,
     pub(crate) title: String,
     pub(crate) done: bool,

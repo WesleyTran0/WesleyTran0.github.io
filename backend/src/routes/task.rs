@@ -58,13 +58,13 @@ struct UpdateTaskRequest {
 
 fn validate_title(title: &str) -> Result<(), AppError> {
     let title_len = title.trim().chars().count();
-    if !(1..=200).contains(&title_len) {
+    if (1..=200).contains(&title_len) {
+        Ok(())
+    } else {
         Err(AppError::Validation(vec![FieldError {
             field: "title".to_string(),
             message: "Title must be between 1 and 200 characters".to_string(),
         }]))
-    } else {
-        Ok(())
     }
 }
 

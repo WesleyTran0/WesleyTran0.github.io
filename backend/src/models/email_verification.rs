@@ -4,8 +4,10 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 pub(crate) struct EmailVerification {
+    #[expect(dead_code, reason = "field used by sql returning the `Task` struct")]
     pub(crate) token_hash: String,
     pub(crate) user_id: Uuid,
+    #[expect(dead_code, reason = "field used by sql returning the `Task` struct")]
     pub(crate) expires_at: DateTime<Utc>,
 }
 
