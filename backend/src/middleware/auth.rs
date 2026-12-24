@@ -42,7 +42,7 @@ impl AuthnBackend for Backend {
         &self,
         creds: Self::Credentials,
     ) -> Result<Option<Self::User>, Self::Error> {
-        let Some(user) = User::find_by_email(&self.pool, &creds.email.trim()).await? else {
+        let Some(user) = User::find_by_email(&self.pool, creds.email.trim()).await? else {
             return Ok(None);
         };
         Ok(tokio::task::spawn_blocking(move || {
