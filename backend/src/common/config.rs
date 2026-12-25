@@ -1,4 +1,5 @@
 use anyhow::Context;
+use axum::http::HeaderValue;
 
 pub struct Config {
     pub port: u16,
@@ -19,6 +20,17 @@ impl Config {
         let database_url = std::env::var("DATABASE_URL").context("DATABASE_URL must be set")?;
         let frontend_origin =
             std::env::var("FRONTEND_ORIGIN").context("FRONTEND_ORIGIN must be set")?;
+        anyhow::ensure!(
+            frontend_origin.starts_with("http://") || frontend_origin.starts_with("https://"),
+            "FRONTEND_ORIGIN must start with http:// or https://, got {frontend_origin:?}"
+        );
+        anyhow::ensure!(
+            !frontend_origin.ends_with('/'),
+            "FRONTEND_ORIGIN must not end with '/', got {frontend_origin:?}"
+        );
+        frontend_origin
+            .parse::<HeaderValue>()
+            .context("FRONTEND_ORIGIN must be a valid header value")?;
 
         Ok(Config {
             port,
